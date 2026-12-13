@@ -1,30 +1,46 @@
-# Deck Clothing E-commerce
+# DECK Clothing — Bold Streetwear Store
 
-*Automatically synced with your [v0.app](https://v0.app) deployments*
+A full e-commerce storefront for a streetwear brand: browse the shop, open product pages, manage a cart, check out with Stripe and track orders. An admin area handles the product catalogue.
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/saipraveensuperj-3582s-projects/v0-deck-clothing-e-commerce)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.app-black?style=for-the-badge)](https://v0.app/chat/lN1hOrG0o4j)
+## Features
 
-## Overview
+| Area | Routes | What it does |
+|---|---|---|
+| Storefront | `/`, `/shop`, `/products/[slug]` | Home page, a filterable shop and product detail pages |
+| Cart and checkout | `/cart`, `/checkout`, `/checkout/success` | Persistent cart and Stripe checkout |
+| Accounts | `/auth/login`, `/auth/signup`, `/dashboard` | Supabase Auth with a customer dashboard and order history |
+| Admin | `/admin`, `/admin/products` | Role-protected product management |
 
-This repository will stay in sync with your deployed chats on [v0.app](https://v0.app).
-Any changes you make to your deployed app will be automatically pushed to this repository from [v0.app](https://v0.app).
+## Tech stack
 
-## Deployment
+- **Framework:** Next.js 16 (App Router), React, TypeScript
+- **UI:** Tailwind CSS, shadcn/ui, Recharts
+- **Backend:** Supabase (PostgreSQL, Auth, row-level security), called only from server actions via `@supabase/ssr`
+- **Payments:** Stripe
 
-Your project is live at:
+## Database
 
-**[https://vercel.com/saipraveensuperj-3582s-projects/v0-deck-clothing-e-commerce](https://vercel.com/saipraveensuperj-3582s-projects/v0-deck-clothing-e-commerce)**
+The SQL scripts in [`scripts/`](scripts) create everything in order:
 
-## Build your app
+1. `001_create_tables.sql`: `categories`, `products`, `profiles`, `cart_items`, `orders`, `order_items`
+2. `002_seed_data.sql`: sample categories and products
+3. `003_create_profile_trigger.sql`: creates a profile for every new user
+4. `004_admin_roles.sql`: `admin_users` and admin policies
 
-Continue building your app on:
+## Getting started
 
-**[https://v0.app/chat/lN1hOrG0o4j](https://v0.app/chat/lN1hOrG0o4j)**
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
 
-## How It Works
+Create a Supabase project, run the four SQL scripts in its SQL editor, then add a `.env.local`:
 
-1. Create and modify your project using [v0.app](https://v0.app)
-2. Deploy your chats from the v0 interface
-3. Changes are automatically pushed to this repository
-4. Vercel deploys the latest version from this repository
+```env
+SUPABASE_URL=https://<your-project>.supabase.co
+SUPABASE_ANON_KEY=<your-anon-key>
+STRIPE_SECRET_KEY=sk_test_...
+NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL=http://localhost:3000/dashboard
+```
+
+Use a Stripe **test** key during development.
