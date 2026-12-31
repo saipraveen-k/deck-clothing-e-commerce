@@ -7,6 +7,14 @@ import Link from "next/link"
 import { Package } from "lucide-react"
 import { SignOutButton } from "@/components/auth/sign-out-button"
 
+interface OrderItem {
+  id: string
+  quantity: number
+  price_in_cents: number
+  product_name: string | null
+  products: { name: string; image_url: string | null } | null
+}
+
 export default async function DashboardPage() {
   const supabase = await createClient()
 
@@ -111,15 +119,15 @@ export default async function DashboardPage() {
                         </div>
 
                         <div className="space-y-2">
-                          {order.order_items?.map((item) => (
+                          {order.order_items?.map((item: OrderItem) => (
                             <div key={item.id} className="flex gap-3 items-center">
                               <img
                                 src={item.products?.image_url || "/placeholder.svg"}
-                                alt={item.products?.name || ""}
+                                alt=""
                                 className="h-12 w-12 object-cover"
                               />
                               <div className="flex-1">
-                                <p className="text-sm font-medium">{item.products?.name}</p>
+                                <p className="text-sm font-medium">{item.products?.name ?? item.product_name ?? "Product"}</p>
                                 <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                               </div>
                               <p className="text-sm font-medium">

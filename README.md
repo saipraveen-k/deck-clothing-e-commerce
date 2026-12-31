@@ -9,7 +9,7 @@ A full e-commerce storefront for a streetwear brand: browse the shop, open produ
 | Storefront | `/`, `/shop`, `/products/[slug]` | Home page, a filterable shop and product detail pages |
 | Cart and checkout | `/cart`, `/checkout`, `/checkout/success` | Persistent cart and Stripe checkout |
 | Accounts | `/auth/login`, `/auth/signup`, `/dashboard` | Supabase Auth with a customer dashboard and order history |
-| Admin | `/admin`, `/admin/products` | Role-protected product management |
+| Admin | `/admin`, `/admin/products` | Revenue and recent orders, plus adding, editing and deleting products |
 
 ## Tech stack
 
@@ -26,21 +26,40 @@ The SQL scripts in [`scripts/`](scripts) create everything in order:
 2. `002_seed_data.sql`: sample categories and products
 3. `003_create_profile_trigger.sql`: creates a profile for every new user
 4. `004_admin_roles.sql`: `admin_users` and admin policies
+5. `005_secure_orders_and_admin.sql`: fixes the admin policies and lets only the server record paid orders
+
+To make someone an admin, add their user ID to `admin_users` in the SQL editor.
+
+## How an order is recorded
+
+After payment, the server asks Stripe what was paid for and saves exactly that, through a database function only the server can call. Customers cannot write orders themselves, and opening the success page twice does not create a second order.
+
+If a customer closes the tab before the success page opens, Stripe has the payment but the shop has no order yet. A Stripe webhook that calls the same function would close that gap.
 
 ## Getting started
 
 ```bash
-npm install
-npm run dev          # http://localhost:3000
+pnpm install
+pnpm dev              # http://localhost:3000
 ```
 
-Create a Supabase project, run the four SQL scripts in its SQL editor, then add a `.env.local`:
+Create a Supabase project, run the five SQL scripts in its SQL editor, then copy `.env.example` to `.env.local` and fill it in:
 
 ```env
 SUPABASE_URL=https://<your-project>.supabase.co
 SUPABASE_ANON_KEY=<your-anon-key>
+SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>   # server only, never expose it
 STRIPE_SECRET_KEY=sk_test_...
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
 NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL=http://localhost:3000/dashboard
 ```
 
-Use a Stripe **test** key during development.
+Use Stripe **test** keys during development.
+
+## Tests
+
+```bash
+pnpm test            # checkout rules, and the SQL scripts on an in-memory PostgreSQL
+pnpm lint
+pnpm typecheck
+```

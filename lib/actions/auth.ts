@@ -27,7 +27,7 @@ export async function signUp(email: string, password: string, fullName: string) 
     email,
     password,
     options: {
-      emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `https://yourdomain.com/dashboard`,
+      emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL,
       data: {
         full_name: fullName,
       },
