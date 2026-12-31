@@ -1,8 +1,8 @@
 "use server"
 
-import { orderFromSession, shippingSchema, type ShippingInfo } from "@/lib/checkout"
+import { shippingSchema, type ShippingInfo } from "@/lib/checkout"
+import { recordPaidOrder } from "@/lib/orders"
 import { stripe } from "@/lib/stripe"
-import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
 export async function createCheckoutSession(shippingInfo: ShippingInfo) {
@@ -96,32 +96,8 @@ export async function createOrder(sessionId: string) {
   }
 
   try {
-    const session = await stripe.checkout.sessions.retrieve(sessionId, {
-      expand: ["line_items.data.price.product"],
-    })
-
-    const result = orderFromSession(session, user.id)
-
-    if ("error" in result) {
-      return { error: result.error }
-    }
-
-    const { order } = result
-    const { data: orderId, error } = await createAdminClient().rpc("create_paid_order", {
-      p_user_id: order.userId,
-      p_session_id: order.sessionId,
-      p_payment_intent_id: order.paymentIntentId,
-      p_total_in_cents: order.totalInCents,
-      p_shipping_address: order.shippingAddress,
-      p_items: order.items,
-    })
-
-    if (error || !orderId) {
-      console.error("Order creation error:", error)
-      return { error: "Your payment went through, but the order was not saved. Refresh this page to try again." }
-    }
-
-    return { success: true, orderId: orderId as string }
+    const result = await recordPaidOrder(sessionId, user.id)
+    return "error" in result ? { error: result.error } : { success: true, orderId: result.orderId }
   } catch (error) {
     console.error("Create order error:", error)
     return { error: "Failed to process order. Refresh this page to try again." }
