@@ -1,27 +1,20 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { CheckCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { createOrder } from "@/lib/actions/stripe"
 
 export default function CheckoutSuccessPage() {
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const [isProcessing, setIsProcessing] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const sessionId = useSearchParams().get("session_id")
+  const [isProcessing, setIsProcessing] = useState(sessionId !== null)
+  const [error, setError] = useState<string | null>(sessionId ? null : "No session ID found")
   const [orderId, setOrderId] = useState<string | null>(null)
 
   useEffect(() => {
-    const sessionId = searchParams.get("session_id")
-
-    if (!sessionId) {
-      setError("No session ID found")
-      setIsProcessing(false)
-      return
-    }
+    if (!sessionId) return
 
     // Create order from completed session
     createOrder(sessionId).then((result) => {
@@ -32,7 +25,7 @@ export default function CheckoutSuccessPage() {
       }
       setIsProcessing(false)
     })
-  }, [searchParams])
+  }, [sessionId])
 
   if (isProcessing) {
     return (

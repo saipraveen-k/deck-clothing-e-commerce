@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
-import { createProduct } from "@/lib/actions/admin"
+import { createProduct, updateProduct } from "@/lib/actions/admin"
 
 interface Category {
   id: string
@@ -18,13 +18,25 @@ interface Category {
   slug: string
 }
 
-interface ProductFormProps {
-  categories: Category[]
+interface Product {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  price_in_cents: number
+  stock_quantity: number
+  category_id: string | null
 }
 
-export function ProductForm({ categories }: ProductFormProps) {
+interface ProductFormProps {
+  categories: Category[]
+  /** Leave out to add a new product */
+  product?: Product
+}
+
+export function ProductForm({ categories, product }: ProductFormProps) {
   const [isLoading, setIsLoading] = useState(false)
-  const [selectedCategory, setSelectedCategory] = useState<string>("")
+  const [selectedCategory, setSelectedCategory] = useState<string>(product?.category_id ?? "")
   const router = useRouter()
   const { toast } = useToast()
 
@@ -35,7 +47,8 @@ export function ProductForm({ categories }: ProductFormProps) {
     const formData = new FormData(e.currentTarget)
     formData.set("category", selectedCategory)
 
-    const result = await createProduct(formData)
+    // On success the server action redirects to the product list
+    const result = product ? await updateProduct(product.id, formData) : await createProduct(formData)
 
     if (result?.error) {
       toast({
@@ -44,43 +57,43 @@ export function ProductForm({ categories }: ProductFormProps) {
         variant: "destructive",
       })
       setIsLoading(false)
-      return
     }
-
-    toast({
-      title: "Success",
-      description: "Product created successfully",
-    })
-
-    // Redirect happens in server action
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div>
         <Label htmlFor="name">Product Name</Label>
-        <Input id="name" name="name" required />
+        <Input id="name" name="name" defaultValue={product?.name} required />
       </div>
 
       <div>
         <Label htmlFor="slug">Slug</Label>
-        <Input id="slug" name="slug" required placeholder="product-slug" />
+        <Input id="slug" name="slug" defaultValue={product?.slug} required placeholder="product-slug" />
       </div>
 
       <div>
         <Label htmlFor="description">Description</Label>
-        <Textarea id="description" name="description" rows={4} />
+        <Textarea id="description" name="description" rows={4} defaultValue={product?.description ?? ""} />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label htmlFor="price">Price ($)</Label>
-          <Input id="price" name="price" type="number" step="0.01" min="0" required />
+          <Input
+            id="price"
+            name="price"
+            type="number"
+            step="0.01"
+            min="0.01"
+            defaultValue={product ? (product.price_in_cents / 100).toFixed(2) : undefined}
+            required
+          />
         </div>
 
         <div>
           <Label htmlFor="stock">Stock Quantity</Label>
-          <Input id="stock" name="stock" type="number" min="0" required />
+          <Input id="stock" name="stock" type="number" min="0" defaultValue={product?.stock_quantity} required />
         </div>
       </div>
 
@@ -102,7 +115,7 @@ export function ProductForm({ categories }: ProductFormProps) {
 
       <div className="flex gap-4">
         <Button type="submit" disabled={isLoading} className="flex-1">
-          {isLoading ? "Creating..." : "Create Product"}
+          {isLoading ? "Saving..." : product ? "Save Changes" : "Create Product"}
         </Button>
         <Button type="button" variant="outline" onClick={() => router.back()} className="bg-transparent">
           Cancel

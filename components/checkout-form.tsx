@@ -15,9 +15,8 @@ import { useToast } from "@/hooks/use-toast"
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
 
 export function CheckoutForm() {
-  const [showPayment, setShowPayment] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [clientSecret, setClientSecret] = useState<string | null>(null)
+  const [checkout, setCheckout] = useState<{ clientSecret: string; sessionId: string } | null>(null)
   const { toast } = useToast()
   const router = useRouter()
 
@@ -38,10 +37,8 @@ export function CheckoutForm() {
       country: formData.get("country") as string,
     }
 
-    console.log("[v0] Shipping info:", shippingInfo)
-
     // Create Stripe checkout session
-    const result = await createCheckoutSession()
+    const result = await createCheckoutSession(shippingInfo)
 
     if (result.error) {
       toast({
@@ -53,18 +50,24 @@ export function CheckoutForm() {
       return
     }
 
-    if (result.clientSecret) {
-      setClientSecret(result.clientSecret)
-      setShowPayment(true)
+    if (result.clientSecret && result.sessionId) {
+      setCheckout({ clientSecret: result.clientSecret, sessionId: result.sessionId })
     }
 
     setIsLoading(false)
   }
 
-  if (showPayment && clientSecret) {
+  if (checkout) {
     return (
       <div>
-        <EmbeddedCheckoutProvider stripe={stripePromise} options={{ clientSecret }}>
+        <EmbeddedCheckoutProvider
+          stripe={stripePromise}
+          options={{
+            clientSecret: checkout.clientSecret,
+            // The success page records the order, so it has to open once payment is done
+            onComplete: () => router.push(`/checkout/success?session_id=${checkout.sessionId}`),
+          }}
+        >
           <EmbeddedCheckout />
         </EmbeddedCheckoutProvider>
       </div>
